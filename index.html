@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Событие+ — платформа управления мероприятиями</title>
+  <meta name="description" content="Учебная панель платформы мероприятий: регистрация участников, расписание, спикеры, билеты.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d9488'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    (function () {
+      var html = document.documentElement, theme;
+      try { theme = localStorage.getItem('sobytie-theme'); } catch (e) {}
+      if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      html.dataset.theme = theme;
+      var hex = null;
+      try { hex = localStorage.getItem('sobytie-accent'); } catch (e) {}
+      if (hex && /^#[0-9a-f]{6}$/i.test(hex)) {
+        var n = parseInt(hex.slice(1), 16);
+        html.style.setProperty('--accent', hex);
+        html.style.setProperty('--accent-rgb', (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255));
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к основному контенту</a>
+
+  <header class="site-header">
+    <a class="brand" href="#main">
+      <svg width="34" height="34" viewBox="0 0 34 34" role="img" aria-label="Логотип Событие+">
+        <rect width="34" height="34" rx="10" fill="#0d9488"/>
+        <rect x="8" y="10" width="18" height="15" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/>
+        <path d="M8 15h18M12.5 8v4M21.5 8v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="17" cy="20.5" r="2.2" fill="#fff"/>
+      </svg>
+      <span class="brand-name">Событие<span class="brand-mark">+</span></span>
+    </a>
+    <section class="header-tools" aria-label="Настройки внешнего вида">
+      <p class="tool">
+        <label for="theme">Тема</label>
+        <select id="theme" class="select select-sm">
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+          <option value="contrast">Контрастная</option>
+        </select>
+      </p>
+      <p class="tool">
+        <label for="accent">Акцент</label>
+        <input id="accent" class="color" type="color" value="#0d9488">
+      </p>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="sidebar">
+        <span class="sr-only">Открыть меню</span>
+      </button>
+    </section>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Основная навигация">
+    <h2 class="sr-only">Разделы</h2>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="#main">Обзор</a></li>
+      <li><a class="nav-link is-active" href="#events" data-view="events" aria-current="page">Мероприятия</a></li>
+      <li><a class="nav-link" href="#speakers" data-view="speakers">Спикеры</a></li>
+      <li><a class="nav-link" href="#schedule" data-view="schedule">Расписание</a></li>
+      <li><a class="nav-link" href="#tickets" data-view="tickets">Билеты</a></li>
+      <li><a class="nav-link is-disabled" href="#reports" aria-disabled="true" tabindex="-1">Отчёты <span class="badge" data-tone="muted">скоро</span></a></li>
+    </ul>
+    <section class="nav-user" aria-labelledby="nav-user-title">
+      <h2 class="sr-only" id="nav-user-title">Текущий пользователь</h2>
+      <p class="nav-user-role">Организатор</p>
+      <address>
+        Анна Смирнова<br>
+        <a href="mailto:a.smirnova@sobytie.ru">a.smirnova@sobytie.ru</a>
+      </address>
+    </section>
+  </nav>
+  <button class="scrim" id="scrim" type="button" tabindex="-1" aria-label="Закрыть меню"></button>
+
+  <main class="main" id="main">
+    <section class="toolbar" aria-labelledby="page-title">
+      <h1 id="page-title">Панель мероприятий</h1>
+      <p class="lead">Мероприятия, спикеры, расписание и билеты «Событие+». Данные обновлены <time datetime="2026-12-11T09:00+03:00">11 декабря 2026</time>.</p>
+      <button class="btn btn-accent" id="add" type="button">Добавить запись</button>
+    </section>
+
+    <section class="tabs-bar" aria-label="Раздел данных">
+      <h2 class="sr-only">Раздел данных</h2>
+      <ul class="tabs" role="tablist" aria-label="Тип записей">
+        <li role="presentation"><button class="tab" id="tab-events" role="tab" type="button" aria-selected="true" aria-controls="content" data-entity="events">Мероприятия</button></li>
+        <li role="presentation"><button class="tab" id="tab-speakers" role="tab" type="button" aria-selected="false" aria-controls="content" tabindex="-1" data-entity="speakers">Спикеры</button></li>
+        <li role="presentation"><button class="tab" id="tab-schedule" role="tab" type="button" aria-selected="false" aria-controls="content" tabindex="-1" data-entity="schedule">Расписание</button></li>
+        <li role="presentation"><button class="tab" id="tab-tickets" role="tab" type="button" aria-selected="false" aria-controls="content" tabindex="-1" data-entity="tickets">Билеты</button></li>
+      </ul>
+    </section>
+
+    <form class="filters panel" id="filters" aria-labelledby="filters-title">
+      <h2 id="filters-title">Фильтры</h2>
+
+      <p class="field">
+        <label for="q">Поиск</label>
+        <input class="input" id="q" name="q" type="search" placeholder="Название, описание, тег" autocomplete="off">
+      </p>
+
+      <p class="field">
+        <label for="status">Статус</label>
+        <select class="select" id="status" name="status">
+          <option value="">Все статусы</option>
+        </select>
+      </p>
+
+      <fieldset class="group">
+        <legend>Теги</legend>
+        <label class="check"><input type="checkbox" name="tag" value="VIP"><span>VIP</span></label>
+        <label class="check"><input type="checkbox" name="tag" value="Онлайн"><span>Онлайн</span></label>
+        <label class="check"><input type="checkbox" name="tag" value="Срочно"><span>Срочно</span></label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Приоритет</legend>
+        <label class="radio"><input type="radio" name="priority" value="" checked><span>Любой</span></label>
+        <label class="radio"><input type="radio" name="priority" value="high"><span>Высокий</span></label>
+        <label class="radio"><input type="radio" name="priority" value="medium"><span>Средний</span></label>
+        <label class="radio"><input type="radio" name="priority" value="low"><span>Низкий</span></label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Вид</legend>
+        <label class="radio"><input type="radio" name="view" value="cards"><span>Карточки</span></label>
+        <label class="radio"><input type="radio" name="view" value="table" checked><span>Таблица</span></label>
+      </fieldset>
+
+      <button class="btn btn-reset" id="reset" type="reset" disabled>Сбросить</button>
+    </form>
+
+    <section class="content panel" id="content" role="tabpanel" aria-labelledby="tab-events" tabindex="0">
+      <header class="content-head">
+        <h2 id="content-title">Мероприятия</h2>
+        <p class="count" id="count" aria-live="polite">15 записей</p>
+      </header>
+      <section class="list" id="list" aria-busy="true" aria-label="Список записей">
+        <ul class="sk-list" aria-hidden="true">
+          <li class="sk-item"><p class="sk-line sk-id"></p><p class="sk-line sk-title"></p><p class="sk-line"></p></li>
+          <li class="sk-item"><p class="sk-line sk-id"></p><p class="sk-line sk-title"></p><p class="sk-line"></p></li>
+          <li class="sk-item"><p class="sk-line sk-id"></p><p class="sk-line sk-title"></p><p class="sk-line"></p></li>
+          <li class="sk-item"><p class="sk-line sk-id"></p><p class="sk-line sk-title"></p><p class="sk-line"></p></li>
+        </ul>
+      </section>
+    </section>
+
+    <aside class="aside panel" aria-labelledby="summary-title">
+      <h2 id="summary-title">Сводка</h2>
+      <ul class="stats">
+        <li><strong id="stat-events">0</strong><span>мероприятий в базе</span></li>
+        <li><strong id="stat-speakers">0</strong><span>спикеров</span></li>
+        <li><strong id="stat-tickets">0</strong><span>билетов доступно</span></li>
+      </ul>
+
+      <section class="accordion" aria-label="Подсказки">
+        <h3><button class="acc-btn" type="button" aria-expanded="true" aria-controls="acc-1">Как работают фильтры</button></h3>
+        <section class="acc-panel" id="acc-1" data-open>
+          <p>Поиск, статус, теги и приоритет применяются одновременно. Счётчик над списком показывает, сколько записей прошло отбор.</p>
+        </section>
+        <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="acc-2">Как сортировать таблицу</button></h3>
+        <section class="acc-panel" id="acc-2">
+          <p>Переключите вид на «Таблица» и нажмите на заголовок колонки: стрелка покажет направление, повторное нажатие его изменит.</p>
+        </section>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 «Событие+». Учебный проект.</p>
+    <address>Москва, ул. Событийная, 7 · <a href="mailto:hello@sobytie.ru">hello@sobytie.ru</a></address>
+    <p>Обновлено <time datetime="2026-12-11T09:00+03:00">11 декабря 2026, 09:00 MSK</time></p>
+  </footer>
+
+  <dialog class="modal" id="modal" aria-labelledby="modal-title">
+    <form class="modal-form" id="modal-form" novalidate>
+      <header class="modal-head">
+        <p class="modal-kicker" id="modal-kicker">Мероприятия</p>
+        <h2 id="modal-title">Новая запись</h2>
+        <button class="icon-btn" id="modal-close" type="button" aria-label="Закрыть окно">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+
+      <section class="modal-body">
+        <p class="field">
+          <label for="f-title">Название</label>
+          <input class="input" id="f-title" name="title" type="text" required minlength="3" maxlength="60" autocomplete="off" aria-describedby="err-title">
+          <span class="err" id="err-title"></span>
+        </p>
+        <p class="field">
+          <label for="f-desc">Описание</label>
+          <textarea class="input" id="f-desc" name="desc" rows="2" required minlength="5" maxlength="160" aria-describedby="err-desc"></textarea>
+          <span class="err" id="err-desc"></span>
+        </p>
+        <p class="field">
+          <label for="f-email">E-mail</label>
+          <input class="input" id="f-email" name="email" type="email" required aria-describedby="err-email">
+          <span class="err" id="err-email"></span>
+        </p>
+        <p class="field">
+          <label for="f-date">Дата</label>
+          <input class="input" id="f-date" name="date" type="date" required aria-describedby="err-date">
+          <span class="err" id="err-date"></span>
+        </p>
+        <p class="field">
+          <label for="f-owner">Ответственный</label>
+          <input class="input" id="f-owner" name="owner" type="text" required minlength="2" maxlength="40" autocomplete="off" aria-describedby="err-owner">
+          <span class="err" id="err-owner"></span>
+        </p>
+        <p class="field">
+          <label for="f-status">Статус</label>
+          <select class="select" id="f-status" name="status"></select>
+          <span class="err" id="err-status"></span>
+        </p>
+        <p class="field">
+          <label for="f-priority">Приоритет</label>
+          <select class="select" id="f-priority" name="priority">
+            <option value="high">Высокий</option>
+            <option value="medium" selected>Средний</option>
+            <option value="low">Низкий</option>
+          </select>
+        </p>
+      </section>
+
+      <footer class="modal-foot">
+        <button class="btn" id="modal-cancel" type="button">Отмена</button>
+        <button class="btn btn-accent" type="submit">Сохранить</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <section class="toasts" id="toasts" aria-label="Уведомления" aria-live="polite"></section>
+
+  <script src="js/data.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
